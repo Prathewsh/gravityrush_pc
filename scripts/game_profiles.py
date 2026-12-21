@@ -13,7 +13,7 @@ class GameProfile:
     patch_version: str | None = None
 
 
-REMASTERED = GameProfile('remastered', 'Gravity Rush Remastered', frozenset({'CUSA01130'}))
+REMASTERED = GameProfile('remastered', 'Gravity Rush Remastered', frozenset({'CUSA01130', 'CUSA01113'}))
 GRAVITY2 = GameProfile('gravity2', 'Gravity Rush 2',
                        frozenset({'CUSA00547', 'CUSA03694', 'CUSA04934', 'CUSA04943'}), '01.11')
 PROFILES = (REMASTERED, GRAVITY2)

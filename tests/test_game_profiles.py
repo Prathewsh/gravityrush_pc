@@ -43,7 +43,8 @@ class GameProfileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for serial, title, expected in [('CUSA01130', 'Localized title', REMASTERED),
-                    ('CUSA01113', 'Gravity Rush™ Remastered', REMASTERED),
+                    ('CUSA01113', 'Localized title', REMASTERED),
+                    ('CUSA99998', 'Gravity Rush™ Remastered', REMASTERED),
                     ('CUSA03694', 'Gravity Rush 2', GRAVITY2)]:
                 self.assertEqual(inspect_game(make_game(root / serial, serial, title))[0], expected)
 

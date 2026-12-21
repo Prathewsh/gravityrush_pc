@@ -25,11 +25,26 @@ def fail(message):
 
 
 def wait_for(pid):
-    kernel32 = ctypes.windll.kernel32
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    kernel32.WaitForSingleObject.restype = ctypes.c_uint32
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
     SYNCHRONIZE = 0x00100000
     handle = kernel32.OpenProcess(SYNCHRONIZE, False, pid)
-    if handle:
-        kernel32.WaitForSingleObject(handle, 30000)
+    if not handle:
+        error = ctypes.get_last_error()
+        if error == 87:  # ERROR_INVALID_PARAMETER when the process is already gone
+            return
+        fail(f'Cannot check previous process {pid} (Windows error {error}).')
+    try:
+        result = kernel32.WaitForSingleObject(handle, 30000)
+        if result == 258:  # WAIT_TIMEOUT
+            fail(f'Previous process {pid} is still running after 30 seconds. Restart cancelled.')
+        if result != 0:
+            fail(f'Cannot wait for process {pid} (Windows error {ctypes.get_last_error()}).')
+    finally:
         kernel32.CloseHandle(handle)
 
 
@@ -77,7 +92,9 @@ def find_executable(name):
 
 def main():
     args = sys.argv[1:]
-    if len(args) >= 2 and args[0] == '--after':
+    if args[:1] == ['--after']:
+        if len(args) < 2 or not re.fullmatch(r'[0-9]{1,10}', args[1]) or not 0 < int(args[1]) <= 0xffffffff:
+            fail('--after requires a valid Windows process ID.')
         wait_for(int(args[1]))
         args = args[2:]
     # As run.sh: relative paths (BB_GAME_DIR, BB_DATA_DIR) are from the port.
@@ -98,18 +115,19 @@ def main():
         if clang64.is_dir():
             env['PATH'] = f'{clang64}{os.pathsep}{env.get("PATH", "")}'
 
-    game = Path(env.get('BB_GAME_DIR', PORT.parent / 'CUSA03694'))
+    sys.path.insert(0, str(PORT / 'scripts'))
+    from game_profiles import REMASTERED, effective_fps, inspect_game
+    game = Path(env.get('BB_GAME_DIR') or PORT.parent / 'CUSA03694')
     if not env.get('BB_GAME_DIR') and not (game / 'eboot.bin').is_file():
         # Check alternative regional serials if present
-        for alt_id in ('CUSA04943', 'CUSA00547', 'CUSA04934', 'CUSA01130'):
+        for alt_id in ('CUSA04943', 'CUSA00547', 'CUSA04934',
+                       *sorted(REMASTERED.title_ids, reverse=True)):
             alt = PORT.parent / alt_id
             if (alt / 'eboot.bin').is_file():
                 game = alt
                 break
     if not (game / 'eboot.bin').is_file():
         fail(f'No eboot.bin in {game} (set BB_GAME_DIR to your PS4 Gravity Rush game dump).')
-    sys.path.insert(0, str(PORT / 'scripts'))
-    from game_profiles import inspect_game
     try:
         inspect_game(game)
     except (OSError, ValueError) as error:
@@ -137,8 +155,6 @@ def main():
             env.pop('BB_CPU_COMPAT', None)
         run_script('content_profile.py', game, '--out', out, '--sku', env.get('BB_CONTENT_SKU', 'full'))
 
-        sys.path.insert(0, str(PORT / 'scripts'))
-        from game_profiles import effective_fps, inspect_game
         profile, values = inspect_game(game)
         fps = effective_fps(profile, values, env.get('BB_FPS', '60'))
         if env.pop('BB_AUTO_RENDER_RES', None) == '1':
