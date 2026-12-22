@@ -58,7 +58,8 @@ def run_script(name, *args, capture=False):
     script = ['--script'] if getattr(sys, 'frozen', False) else []
     command = [sys.executable, *script, str(PORT / 'scripts' / name), *map(str, args)]
     if capture:
-        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True,
+        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, encoding='utf-8',
+                                env=dict(os.environ, PYTHONIOENCODING='utf-8'),
                                 creationflags=no_console())
         if result.returncode:
             sys.exit(result.returncode)
@@ -132,13 +133,13 @@ def main():
         inspect_game(game)
     except (OSError, ValueError) as error:
         fail(str(error))
-    original_game = game.resolve()
 
-    game = Path(run_script('mods.py', game, '--out', out,
+    overlay = run_script('mods.py', game, '--overlay-only', '--out', out,
                            '--mods-dir', env.get('BB_MODS_DIR', data / 'mods'),
                            '--config', env.get('BB_MODS_CONFIG', data / 'mods.json'),
-                           '--enabled', env.get('BB_MODS_ENABLED', '1'), capture=True).strip())
-    mod_view = game if game.resolve() != original_game else None
+                           '--enabled', env.get('BB_MODS_ENABLED', '1'), capture=True).rstrip('\r\n')
+    mod_view = Path(overlay) if overlay else None
+    game = mod_view or game.resolve()
     try:
         run_script('prepare.py', game, '--out', out)
         run_script('link_libc.py', game, '--out', out)

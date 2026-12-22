@@ -36,13 +36,12 @@ if [[ -z ${PYTHON:-} ]]; then echo 'Install Python 3 or set PYTHON.' >&2; exit 1
 game=${BB_GAME_DIR:-../CUSA03694}
 if [[ ! -f $game/eboot.bin ]]; then echo "No eboot.bin in $game (set BB_GAME_DIR)." >&2; exit 1; fi
 fps=$("$PYTHON" scripts/game_profiles.py "$game" --fps "${BB_FPS:-60}")
-original_game=$game
-game=$("$PYTHON" scripts/mods.py "$game" --out "$out" \
+mod_game=$("$PYTHON" scripts/mods.py "$game" --overlay-only --out "$out" \
     --mods-dir "${BB_MODS_DIR:-$data/mods}" --config "${BB_MODS_CONFIG:-$data/mods.json}" \
     --enabled "${BB_MODS_ENABLED:-1}")
 # A private merged view lasts for this launch, including restarts. Cleanup only our own view.
-if [[ $game != "$(realpath "$original_game")" ]]; then
-    mod_game=$game
+if [[ -n $mod_game ]]; then
+    game=$mod_game
     trap '"$PYTHON" -c '\''import shutil,sys; shutil.rmtree(sys.argv[1])'\'' "$mod_game"' EXIT
 fi
 "$PYTHON" scripts/prepare.py "$game" --out "$out"

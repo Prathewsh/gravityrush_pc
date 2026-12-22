@@ -9,6 +9,14 @@ neither game's playability has been verified.
 The launcher (`Gravity Rush.exe` / `bbport_launcher_win.py`) selects your game folder and starts
 the preparation and runtime pipeline.
 
+## Download
+
+[Download the Windows x64 launcher — v0.1.0 (pre-release)](https://github.com/Prathewsh/gravityrush_pc/releases/tag/v0.1.0)
+
+Place `Gravity Rush PKG.exe` beside `Gravity Rush.exe` in the [complete Windows runtime](packaging/windows/README.md).
+The launcher reads the title ID from a `.pkg` to find a matching decrypted game folder.
+It cannot install, decrypt, or play a package directly.
+
 > **No game files are included.** You need your own decrypted PS4 dump of either game:
 > Gravity Rush Remastered (regional CUSA01113/CUSA01130 releases) or Gravity Rush 2
 > (CUSA00547, CUSA03694, CUSA04934, or CUSA04943). Gravity Rush 2 patches target update 01.11.
@@ -50,7 +58,7 @@ older layouts are not automatically migrated. `BB_DATA_DIR` overrides the data d
 ## Current compatibility limits
 
 The launcher recognizes Gravity Rush 2 by its listed title IDs. Remastered is recognized by
-CUSA01130 or a regional dump's display title (`Gravity Rush Remastered` / `Gravity Daze Remastered`).
+CUSA01113, CUSA01130, or a regional dump's display title (`Gravity Rush Remastered` / `Gravity Daze Remastered`).
 Gravity Rush 2 bundled executable patches are limited to update 01.11; other versions run
 without those patches. `BB_FPS=30` disables the bundled FPS patch.
 Gravity Rush Remastered is prepared without bundled executable patches.
@@ -63,13 +71,13 @@ language-file rewrites, and legacy effect/cheat controls have been removed.
 Title/version checks do not verify executable fingerprints. A matching clean dump is needed.
 PS Vita dumps and macOS runtime execution are unsupported.
 
-## Latest verification — 2026-10-15
+## Latest verification — 2026-12-22
 
-- Python suite: **130 tests run — 79 passed, 51 skipped**.
+- Python suite: **137 tests run — 86 passed, 51 skipped**.
 - Three standalone C++ checks passed: command-buffer ownership, motion-history utilities,
   and UI-composition utilities. These do not verify in-game rendering.
-- Shell syntax, settings C++ syntax, and Git whitespace checks passed.
-- Full native build: **not verified**. CMake configuration stopped because Vulkan headers
+- Shell syntax and Git whitespace checks passed on macOS arm64.
+- Full native build: **not verified**. A previous CMake configuration stopped because Vulkan headers
   and libraries are missing from the macOS development environment.
 - Windows gameplay: **not verified** for either game.
 

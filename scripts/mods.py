@@ -144,7 +144,7 @@ def expand(directory):
         directory.mkdir(exist_ok=True)
 
 
-def build_overlay(game, out, mods):
+def build_overlay(game, out, mods, *, overlay_only=False):
     game = Path(game).resolve(strict=True)
     replacements = []
     owners = {}
@@ -159,7 +159,7 @@ def build_overlay(game, out, mods):
             count += 1
         print(f'Mods: {name}: {count} files', file=sys.stderr)
     if not replacements:
-        return game
+        return None if overlay_only else game
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     if os.name == 'nt' and out.drive.casefold() != game.drive.casefold():
@@ -199,6 +199,8 @@ def main():
     parser.add_argument('--mods-dir', required=True, type=Path)
     parser.add_argument('--config', type=Path)
     parser.add_argument('--enabled', choices=('0', '1'), default='1')
+    parser.add_argument('--overlay-only', action='store_true',
+                        help='Print only a newly created temporary directory, otherwise nothing.')
     args = parser.parse_args()
     layers = []
     if args.enabled == '1':
@@ -212,7 +214,9 @@ def main():
         else:
             for name in selected(args.mods_dir, args.config):
                 layers.append((name, args.mods_dir / name))
-    print(build_overlay(args.game, args.out, layers))
+    view = build_overlay(args.game, args.out, layers, overlay_only=args.overlay_only)
+    if view is not None:
+        print(view)
 
 
 if __name__ == '__main__':

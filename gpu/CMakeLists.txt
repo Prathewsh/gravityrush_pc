@@ -217,6 +217,9 @@ if (WIN32)
     add_executable(bb-play WIN32 ../packaging/windows/play.c ../packaging/windows/play.rc)
     target_compile_options(bb-play PRIVATE -municode)
     target_link_options(bb-play PRIVATE -municode)
+    add_executable(bb-pkg WIN32 ../launcher/pkg_launcher.c ../packaging/windows/play.rc)
+    target_link_options(bb-pkg PRIVATE -municode)
+    target_link_libraries(bb-pkg PRIVATE comdlg32 user32)
 endif()
 
 # Explicit test targets; neither launches the game nor needs a Vulkan device.

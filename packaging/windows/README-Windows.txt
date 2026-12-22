@@ -5,6 +5,14 @@ Targets the PS4 versions of Gravity Rush Remastered and Gravity Rush 2.
 No game files are included. Supply your own decrypted dump containing eboot.bin
 and matching sce_sys/param.sfo. Gameplay has not been verified on Windows.
 
+Gravity Rush PKG.exe lets you select a PS4 .pkg without installing Python.
+Keep it beside Gravity Rush.exe in the full Windows runtime package.
+It reads the package title ID and checks for a matching decrypted game in
+a title-ID subfolder beside the package, the package folder itself, or a
+title-ID subfolder beside the launcher. Otherwise, select eboot.bin when
+prompted. It cannot install, decrypt, or run a .pkg on its own.
+This option uses the runtime defaults or BB_FPS and leaves saved settings intact.
+
 Start Gravity Rush.exe, select your game folder, and press PLAY.
 Play Gravity Rush.exe uses the last selected folder and FPS setting.
 Launcher settings: gravity-launcher.json. Launch log: last_run.log.

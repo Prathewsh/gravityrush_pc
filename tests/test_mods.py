@@ -170,3 +170,12 @@ class ModTests(unittest.TestCase):
         self.assertEqual(mounted['content'], 'mod')
         self.assertFalse(Path(mounted['path']).exists())
         self.assertEqual((self.assets/'a.bin').read_bytes(), b'original')
+
+    def test_overlay_only_never_returns_original_as_cleanup_target(self):
+        game = self.root / 'mod-game-original'
+        self.game.rename(game)
+        for enabled in ('0', '1'):
+            result = subprocess.run([sys.executable, str(ROOT / 'scripts/mods.py'), str(game),
+                '--overlay-only', '--out', str(self.root / 'out'), '--mods-dir', str(self.moddir),
+                '--enabled', enabled], capture_output=True, check=True)
+            self.assertEqual(result.stdout, b'')

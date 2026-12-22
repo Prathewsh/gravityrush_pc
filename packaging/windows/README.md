@@ -55,6 +55,16 @@ under `user/<TITLE_ID>/`. Existing saves are not automatically migrated.
 Loose asset mods use `mods/<mod-name>/app0/<game-relative-path>`; original game
 files are preserved. Executable and system-module replacements are rejected.
 
+## Package selector
+
+Gravity Rush PKG.exe lets you select a PS4 .pkg without installing Python.
+Keep it beside Gravity Rush.exe in the full Windows runtime package.
+It reads the package title ID and checks for a matching decrypted game in
+a title-ID subfolder beside the package, the package folder itself, or a
+title-ID subfolder beside the launcher. Otherwise, select eboot.bin when
+prompted. It cannot install, decrypt, or run a .pkg on its own.
+This option uses the runtime defaults or BB_FPS and leaves saved settings intact.
+
 ## Verification
 
 ```bash

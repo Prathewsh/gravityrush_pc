@@ -84,10 +84,17 @@ def sfo(data):
     magic, version, keys, values, count = unpack('<4sIIII', data, 0)
     if magic != b'\0PSF':
         raise ValueError('bad SFO signature')
+    if not 20 + count * 16 <= keys <= values <= len(data):
+        raise ValueError('invalid SFO table offsets')
     result = {}
     for i in range(count):
         key, fmt, size, capacity, off = unpack('<HHIII', data, 20 + i * 16)
-        k = data[keys + key:data.index(0, keys + key)].decode()
+        end = data.find(b'\0', keys + key, values)
+        if end <= keys + key:
+            raise ValueError('invalid SFO key')
+        k = data[keys + key:end].decode()
+        if k in result or size > capacity or (fmt == 0x404 and size != 4):
+            raise ValueError(f'invalid SFO entry: {k}')
         v = span(data, values + off, size)
         result[k] = struct.unpack('<I', v)[0] if fmt == 0x404 else v.rstrip(b'\0').decode('utf8', 'replace')
     return result

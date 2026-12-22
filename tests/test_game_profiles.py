@@ -75,3 +75,31 @@ class GameProfileTests(unittest.TestCase):
             self.assertEqual(env2['BB_GPU_USER_DIR'], env2['BB_USER_DIR'])
             self.assertEqual(env1['BB_FPS'], '30')  # Patch disabled; game timing unchanged.
             self.assertEqual(env2['BB_FPS'], 'uncap')
+
+    def test_malformed_metadata_reports_validation_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = make_game(Path(tmp), 'CUSA03694', 'Gravity Rush 2')
+            path = game / 'sce_sys/param.sfo'
+            original = path.read_bytes()
+            for offset, fmt, value in [(8, 'I', 0), (20, 'H', 65535), (22, 'H', 0x404),
+                                       (28, 'I', 1), (36, 'H', 0)]:
+                with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, 'SFO'):
+                    data = bytearray(original)
+                    struct.pack_into('<' + fmt, data, offset, value)
+                    path.write_bytes(data)
+                    inspect_game(game)
+
+    def test_invalid_settings_are_discarded_independently(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                launcher, 'CONFIG_FILE', Path(tmp) / 'config.json'):
+            launcher.CONFIG_FILE.write_text('{"game_dir": [], "fps": "90"}')
+            self.assertEqual(launcher.load_settings(), {'fps': '90'})
+            launcher.CONFIG_FILE.write_text('{"game_dir": "game", "fps": 60}')
+            self.assertEqual(launcher.load_settings(), {'game_dir': 'game'})
+
+    def test_packaged_script_exit_message_reaches_log(self):
+        with patch.object(launcher, 'attach_stdio'), patch('sys.argv', []), \
+                patch.object(launcher.runpy, 'run_path', side_effect=SystemExit('bad folder')), \
+                patch('sys.stderr') as log:
+            self.assertEqual(launcher.run_role(['--script', 'prepare.py']), 1)
+            log.write.assert_any_call('bad folder')
